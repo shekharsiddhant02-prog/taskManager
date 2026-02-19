@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <style>
+      .dot {
+        height: 10px;
+        width: 10px;
+        border-radius: 50%;
+        display: inline-block;
+      }
+      .red {
+        background-color: red;
+      }
+      .blue {
+        background-color: blue;
+      } /* Work in Progress */
+      .yellow {
+        background-color: yellow;
+      } /* Task to be done later */
+      .green {
+        background-color: green;
+      } /* Active/Done */
+    </style>
+  </head>
+  <body>
+    <h1>Task Manager - ID: 007</h1>
+    <input type="text" id="taskInput" placeholder="New Task..." />
+    <button onclick="addTask()">Add Task</button>
+    <div id="taskList"></div>
+
+    <script>
+      async function fetchTasks() {
+        const res = await fetch("/tasks");
+        const tasks = await res.json();
+
+        const list = document.getElementById("taskList");
+        list.innerHTML = tasks
+          .map(
+            (t) => `
+        <div style="border-bottom: 1px solid #ccc; padding: 10px;">
+            <span class="dot ${t.color_code}"></span>
+            <strong>${t.title}</strong> 
+            
+            <select onchange="updateStatus(${t.id}, this.value)">
+                <option value="To Do" ${t.status === "To Do" ? "selected" : ""}>To Do (Later)</option>
+                <option value="In Progress" ${t.status === "In Progress" ? "selected" : ""}>In Progress</option>
+                <option value="Blocked" ${t.status === "Blocked" ? "selected" : ""}>Blocked</option>
+                <option value="Done" ${t.status === "Done" ? "selected" : ""}>Done</option>
+            </select>
+        </div>
+    `,
+          )
+          .join("");
+      }
+
+      async function updateStatus(id, newStatus) {
+        await fetch(`/update_task/${id}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ status: newStatus }),
+        });
+        fetchTasks(); // Refresh the list to see color changes
+      }
+
+      async function addTask() {
+        const title = document.getElementById("taskInput").value;
+        await fetch("/tasks", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title, status: "To Do" }),
+        });
+        fetchTasks();
+      }
+      fetchTasks();
+    </script>
+  </body>
+</html>
